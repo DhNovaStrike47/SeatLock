@@ -1,4 +1,4 @@
-# 🎤 Concert Seat Booking
+# 🎤 SeatLOCK: Concert Seat Booking
 
 A booking service for high-demand concerts. People can see free seats, **hold** them for a few minutes, and **pay**. Holds expire on their own. When many people go for the same seat at the same moment, the seat is sold to **at most one person**, and nobody is charged for a seat they do not get.
 

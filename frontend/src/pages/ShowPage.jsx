@@ -213,7 +213,7 @@ export default function ShowPage({ user, onLogout }) {
     <div className="page">
       <header className="topbar">
         <div>
-          <h1>🎤 Concert Seat Booking</h1>
+          <h1>🎤 SeatLOCK</h1>
           <span className="muted">Show: {SHOW_ID}</span>
         </div>
         <div className="user">

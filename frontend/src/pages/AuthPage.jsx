@@ -30,7 +30,7 @@ export default function AuthPage({ onAuth }) {
   return (
     <div className="login">
       <form className="login-card" onSubmit={submit}>
-        <h1>🎤 Concert Seat Booking</h1>
+        <h1>🎤 SeatLOCK</h1>
         <p className="muted">
           {mode === "login" ? "Log in to book seats." : "Create an account to book seats."}
         </p>
