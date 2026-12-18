@@ -1,12 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { SOCKET_URL } from "../api/client";
 
-/**
- * Joins the show room and calls onSeatsUpdate({ showId, labels, status }).
- * onResync runs after a RE-connect, because updates may have been missed meanwhile.
- */
 export default function useSocket(showId, onSeatsUpdate, onResync) {
+  const [connected, setConnected] = useState(false);
   const updateRef = useRef(onSeatsUpdate);
   const resyncRef = useRef(onResync);
 
@@ -20,10 +17,12 @@ export default function useSocket(showId, onSeatsUpdate, onResync) {
     let connectedBefore = false;
 
     socket.on("connect", () => {
+      setConnected(true);
       socket.emit("join:show", showId);
-      if (connectedBefore) resyncRef.current?.();
+      if (connectedBefore) resyncRef.current?.(); // we may have missed updates
       connectedBefore = true;
     });
+    socket.on("disconnect", () => setConnected(false));
     socket.on("seats:update", (payload) => updateRef.current?.(payload));
 
     return () => {
@@ -31,4 +30,6 @@ export default function useSocket(showId, onSeatsUpdate, onResync) {
       socket.disconnect();
     };
   }, [showId]);
+
+  return connected;
 }

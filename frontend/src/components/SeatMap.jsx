@@ -15,8 +15,8 @@ export default function SeatMap({ seats, selected, mine, onToggle }) {
     <div className="seatmap">
       <div className="stage">STAGE</div>
       <div className="seatmap-scroll">
-        {rows.map(([row, rowSeats]) => (
-          <div className="seat-row" key={row}>
+        {rows.map(([row, rowSeats], i) => (
+          <div className="seat-row reveal" key={row} style={{ animationDelay: `${i * 25}ms` }}>
             <span className="row-label">{row}</span>
             <div className="row-seats">
               {rowSeats.map((s) => {
@@ -26,13 +26,7 @@ export default function SeatMap({ seats, selected, mine, onToggle }) {
                   ? "selected"
                   : s.status;
                 return (
-                  <Seat
-                    key={s.label}
-                    label={s.label}
-                    price={s.price}
-                    state={state}
-                    onToggle={onToggle}
-                  />
+                  <Seat key={s.label} label={s.label} price={s.price} state={state} onToggle={onToggle} />
                 );
               })}
             </div>
