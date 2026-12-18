@@ -1,0 +1,130 @@
+/* ====================================================================
+   1) Green action buttons: the same flat green as the available seats
+      (var(--green)), no gradient, black border.
+      Used by: "Explore concerts", the "Sign up" button in the top bar,
+      and the Log in / Create account / Verify buttons of the login card.
+      Border of "Sign up" and of the login card's submit button follows
+      the theme: black in the light theme, white in the dark theme.
+   2) The 6-digit code field (sign-up and payment).
+   Loaded LAST (see main.jsx), so it wins over index.css and landing.css.
+   ==================================================================== */
+
+/* ---------- Border colour that follows the theme ---------- */
+:root { --btn-border: #fff; }                      /* dark theme */
+:root[data-theme="light"] { --btn-border: #000; }  /* light theme */
+
+/* ---------- Green buttons ---------- */
+.lh-cta .btn.primary,
+.guest-actions .btn.primary,
+.au-submit,
+.btn-green {
+  background: var(--green);
+  background-image: none;
+  color: #04130a;
+  border: 2px solid #000;
+  box-shadow: none;
+  font-weight: 700;
+}
+/* "Explore concerts": grey-white border in the dark theme only (light theme keeps black) */
+:root[data-theme="dark"] .lh-cta .btn.primary {
+  border-color: #d1d5db;
+}
+
+/* only these two get the theme-aware border:
+   "Sign up" in the top bar, and the submit button of the login card
+   (Log in, Create account, Verify and create account) */
+.guest-actions .btn.primary,
+.au-submit {
+  border-color: var(--btn-border);
+}
+
+.lh-cta .btn.primary:not(:disabled):hover,
+.guest-actions .btn.primary:not(:disabled):hover,
+.au-submit:not(:disabled):hover,
+.btn-green:not(:disabled):hover {
+  background: var(--green);
+  background-image: none;
+  box-shadow: none;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.lh-cta .btn.primary:not(:disabled):active,
+.guest-actions .btn.primary:not(:disabled):active,
+.au-submit:not(:disabled):active,
+.btn-green:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* the moving shine of the old gradient button */
+.au-submit::after { display: none; }
+
+/* the loading spinner must be dark on green */
+.lh-cta .btn.primary .spinner,
+.guest-actions .btn.primary .spinner,
+.au-submit .spinner,
+.btn-green .spinner {
+  border-color: rgba(0, 0, 0, 0.25);
+  border-top-color: #000;
+}
+
+/* ---------- OTP code field ---------- */
+.otp-input {
+  width: 100%;
+  padding: 14px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em; /* keeps the digits centred despite the letter spacing */
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.otp-input::placeholder { color: rgba(255, 255, 255, 0.28); }
+.otp-input:focus {
+  outline: none;
+  border-color: #60a5fa;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+.otp-input:disabled { opacity: 0.6; }
+
+.otp-row { margin: 14px 0 0; text-align: center; font-size: 0.88rem; color: rgba(255, 255, 255, 0.65); }
+.otp-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #93c5fd;
+  cursor: pointer;
+}
+.otp-link:hover:not(:disabled) { text-decoration: underline; }
+.otp-link:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.otp-dev {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+/* ---------- Light theme (the login pop-up is light there) ---------- */
+:root[data-theme="light"] .au-modal .otp-input {
+  background: #f3f5fb;
+  border-color: #d9deec;
+  color: #1b2033;
+}
+:root[data-theme="light"] .au-modal .otp-input::placeholder { color: #a3acbf; }
+:root[data-theme="light"] .au-modal .otp-input:focus { background: #fff; }
+:root[data-theme="light"] .au-modal .otp-row { color: #5b647c; }
+:root[data-theme="light"] .au-modal .otp-link { color: #2563eb; }
+:root[data-theme="light"] .au-modal .otp-dev { color: #92400e; }
