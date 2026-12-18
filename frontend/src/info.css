@@ -1,0 +1,67 @@
+/* ====================================================================
+   Information pages: About, Contact, Blogs, Brand, Privacy, Terms, Refunds,
+   Organisers, Sponsors. Colours follow the theme (dark or light).
+   ==================================================================== */
+.info-page { max-width: 860px; margin: 0 auto; padding: 18px 4px 10px; line-height: 1.65; }
+.info-crumbs { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+.info-crumbs a { color: var(--muted); text-decoration: none; }
+.info-crumbs a:hover { color: var(--text); text-decoration: underline; }
+.info-title { font-size: clamp(1.9rem, 4.2vw, 2.8rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; }
+.info-updated { margin: 0 0 8px; color: var(--muted); font-size: 0.85rem; }
+.info-intro { font-size: 1.12rem; color: var(--muted); margin: 0 0 22px; max-width: 700px; }
+.info-section { margin-top: 26px; }
+.info-h { font-size: 1.15rem; margin: 26px 0 10px; }
+.info-section .info-h { margin-top: 0; }
+.info-page p { margin: 0 0 12px; }
+.info-page ul { margin: 0 0 12px; padding-left: 22px; }
+.info-page li { margin-bottom: 8px; }
+.info-page a { color: #6d9bff; }
+.info-note { font-size: 0.88rem; color: var(--muted); }
+
+.info-card {
+  margin-top: 22px;
+  padding: 20px 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.info-card h3 { margin: 0 0 6px; font-size: 1rem; }
+.info-card p { margin-bottom: 14px; }
+
+.info-cta { width: auto; display: inline-flex; margin-top: 18px; padding: 11px 20px; text-decoration: none; color: #fff !important; }
+.info-card .info-cta { margin-top: 0; }
+.btn.ghost.info-cta { color: var(--text) !important; }
+.info-cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* blog articles */
+.info-articles { display: flex; flex-direction: column; gap: 12px; }
+.info-article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 20px; }
+.info-article summary { cursor: pointer; list-style: none; padding: 16px 0; font-weight: 600; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 12px; }
+.info-article summary::-webkit-details-marker { display: none; }
+.info-article summary::after { content: "+"; color: var(--muted); font-size: 1.3rem; line-height: 1; }
+.info-article[open] summary::after { content: "–"; }
+.info-article[open] { padding-bottom: 8px; }
+
+/* brand page */
+.brand-logos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.brand-panel { display: grid; place-items: center; min-height: 150px; border-radius: 14px; border: 1px solid var(--line); }
+.brand-dark { background: #0f1117; }
+.brand-dark .logo-word { color: #fff; }
+.brand-light { background: #f6f7fb; }
+.brand-light .logo-word { color: #0f1117; }
+.brand-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.brand-swatch { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.brand-swatch span { height: 64px; border-radius: 12px; border: 1px solid var(--line); }
+.brand-swatch code { color: var(--muted); }
+.brand-fraunces { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 700; font-size: clamp(2rem, 6vw, 3.2rem); margin: 0 0 6px !important; line-height: 1.1; }
+
+/* "More about SeatLock" link list */
+.info-more { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--line); }
+.info-more .info-h { margin-top: 0; }
+.info-more div { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.info-more a { text-decoration: none; }
+.info-more a:hover { text-decoration: underline; }
+
+@media (max-width: 560px) {
+  .brand-logos { grid-template-columns: 1fr; }
+}
