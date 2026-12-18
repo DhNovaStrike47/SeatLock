@@ -243,10 +243,10 @@ export default function ShowsPage({ user, onRequireLogin }) {
         <OfferBanner offer={offer} />
 
         <div className="list-head">
-          <h2 className="page-title">Upcoming concerts</h2>
+          <h2 className="page-title">Upcoming shows</h2>
           {!loading && (
             <span className="muted small result-count">
-              {visible.length} concert{visible.length === 1 ? "" : "s"} · Tip: double-tap a concert to save it ♥
+              {visible.length} show{visible.length === 1 ? "" : "s"} · Tip: double-tap a show to save it ♥
             </span>
           )}
         </div>
@@ -261,7 +261,7 @@ export default function ShowsPage({ user, onRequireLogin }) {
               className={tab === "all" ? "on" : ""}
               onClick={() => setTab("all")}
             >
-              All concerts
+              All shows
             </button>
             <button
               type="button"

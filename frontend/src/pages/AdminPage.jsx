@@ -122,10 +122,10 @@ export default function AdminPage({ user }) {
       <Toast notice={notice} onClose={closeNotice} />
 
       <div className="admin-head">
-        <h2 className="page-title">Admin · Concerts</h2>
+        <h2 className="page-title">Admin ·shows</h2>
         {!mode && (
           <button className="btn primary small" onClick={() => setMode("create")}>
-            + New concert
+            + New show
           </button>
         )}
       </div>
@@ -148,7 +148,7 @@ export default function AdminPage({ user }) {
       {!mode && shows.length === 0 && (
         <div className="empty-page">
           <div className="empty-icon">🎤</div>
-          <p>No concerts yet. Create your first one.</p>
+          <p>No shows yet. Create your first one.</p>
         </div>
       )}
 
@@ -213,7 +213,7 @@ export default function AdminPage({ user }) {
                     window.confirm("Cancel this concert? Booking will stop immediately.") && setStatus(s.showId, "cancelled")
                   }
                 >
-                  Cancel concert
+                  Cancel show
                 </button>
               )}
               <a className="btn small ghost" href={`#/show/${s.showId}`}>Open page</a>
