@@ -1,5 +1,8 @@
 import "dotenv/config";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import { connectDB } from "../src/config/db.js";
+import Otp from "../src/models/Otp.js";
 
 const BASE = process.env.API_URL || "http://localhost:5000/api";
 const SHOW_ID = "show-1";
@@ -57,6 +60,26 @@ async function main() {
   const stranger = await post(`/bookings/${booking._id}/pay`, {}, tokenFor("stranger"));
   check("stranger cannot pay your booking", stranger.status === 404, `(status=${stranger.status})`);
 
+  console.log("\nTest 2b: the owner tries to pay WITHOUT confirming the emailed code");
+  const noCode = await post(`/bookings/${booking._id}/pay`, {}, ownerToken);
+  check("payment without the emailed code is refused", noCode.status === 403, `(status=${noCode.status})`);
+
+  // Pretend the owner confirmed the emailed code (the proof is a row in the database)
+  await connectDB();
+  await Otp.updateOne(
+    { purpose: "payment", key: String(booking._id) },
+    {
+      $set: {
+        userId: `user-${winnerIndex}`,
+        email: "test@example.com",
+        codeHash: "test",
+        verifiedAt: new Date(),
+        expiresAt: new Date(Date.now() + 15 * 60_000),
+      },
+    },
+    { upsert: true }
+  );
+
   console.log("\nTest 3: the owner sends the same pay request 5 times at once");
   const pays = await Promise.all(
     Array.from({ length: 5 }, () => post(`/bookings/${booking._id}/pay`, {}, ownerToken))
@@ -69,6 +92,7 @@ async function main() {
   check("sold seat cannot be held again", again.status === 409, `(status=${again.status})`);
 
   console.log(failed ? "\nSome checks FAILED" : "\nAll checks passed");
+  await mongoose.disconnect();
   process.exit(failed ? 1 : 0);
 }
 

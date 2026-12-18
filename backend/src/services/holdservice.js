@@ -4,27 +4,27 @@ import Booking from "../models/Booking.js";
 import { HttpError } from "../middleware/errorHandler.js";
 import { chargePayment } from "./paymentservice.js";
 import { broadcastSeats } from "../sockets/index.js";
+import { getOpenShow } from "./show.service.js";
+import { discountFor, isFirstBookingEligible, offerSettings } from "./offer.service.js";
 
-const MAX_SEATS_PER_BOOKING = 6;
 const PAYMENT_GRACE_MS = 2 * 60 * 1000; // keep seats safe while payment runs
 
 const holdMs = () => (Number(process.env.HOLD_MINUTES) || 5) * 60 * 1000;
+const cleanName = (v) => (typeof v === "string" ? v.trim().slice(0, 40) : "");
 
 /**
  * HOLD seats for a user (all-or-nothing).
  * Each seat is claimed with ONE atomic conditional update:
  * "take it only if it is available, or its old hold has expired".
- * Two people can never both pass that condition for the same seat.
+ * The hold also never lasts past the show's booking deadline.
+ * A first-time customer gets the first-booking discount on the whole booking.
  */
-export async function holdSeats({ showId, userId, labels, idempotencyKey }) {
+export async function holdSeats({ showId, userId, labels, attendees = {}, idempotencyKey }) {
   if (!showId || !userId) throw new HttpError(400, "showId and userId are required");
   if (!Array.isArray(labels) || labels.length === 0) {
     throw new HttpError(400, "seats must be a non-empty array of seat labels");
   }
   labels = [...new Set(labels)];
-  if (labels.length > MAX_SEATS_PER_BOOKING) {
-    throw new HttpError(400, `You can hold at most ${MAX_SEATS_PER_BOOKING} seats at once`);
-  }
 
   // Retried request with the same key -> return the original result
   if (idempotencyKey) {
@@ -32,15 +32,25 @@ export async function holdSeats({ showId, userId, labels, idempotencyKey }) {
     if (existing) return { booking: existing, replayed: true };
   }
 
+  const show = await getOpenShow(showId); // throws if not open (not yet open / closed / cancelled)
+  if (labels.length > show.maxSeatsPerBooking) {
+    throw new HttpError(400, `You can book at most ${show.maxSeatsPerBooking} seats at once`);
+  }
+
   const found = await Seat.find({ showId, label: { $in: labels } })
-    .select("label price")
+    .select("label section row number price")
     .lean();
   if (found.length !== labels.length) {
     throw new HttpError(404, "One or more seats do not exist");
   }
 
+  // The offer is decided before any seat is claimed, so a failure here leaves nothing behind
+  const settings = offerSettings();
+  const subtotal = found.reduce((sum, s) => sum + s.price, 0);
+  const discount = (await isFirstBookingEligible(userId)) ? discountFor(subtotal, settings) : 0;
+
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + holdMs());
+  const expiresAt = new Date(Math.min(now.getTime() + holdMs(), show.bookingDeadline.getTime()));
   const holdId = new mongoose.Types.ObjectId(); // also becomes the booking _id
 
   const claim = await Seat.updateMany(
@@ -73,17 +83,46 @@ export async function holdSeats({ showId, userId, labels, idempotencyKey }) {
     });
   }
 
+  const byLabel = new Map(found.map((s) => [s.label, s]));
+  const items = labels.map((label, i) => {
+    const s = byLabel.get(label);
+    return {
+      label,
+      section: s.section,
+      row: s.row,
+      number: s.number,
+      price: s.price,
+      attendee: cleanName(attendees?.[label]) || `Guest ${i + 1}`,
+    };
+  });
+
+  const buildBooking = (withOffer) => ({
+    _id: holdId,
+    userId,
+    showId,
+    seats: labels,
+    items,
+    subtotal,
+    discount: withOffer ? discount : 0,
+    discountPercent: withOffer ? settings.percent : 0,
+    amount: withOffer ? subtotal - discount : subtotal,
+    expiresAt,
+    ...(withOffer ? { firstOffer: true } : {}),
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  });
+
   let booking;
   try {
-    booking = await Booking.create({
-      _id: holdId,
-      userId,
-      showId,
-      seats: labels,
-      amount: found.reduce((sum, s) => sum + s.price, 0),
-      expiresAt,
-      ...(idempotencyKey ? { idempotencyKey } : {}),
-    });
+    try {
+      booking = await Booking.create(buildBooking(discount > 0));
+    } catch (err) {
+      // Another request of this user took the offer at the same moment: continue at the full price
+      if (discount > 0 && err.code === 11000 && err.keyPattern?.firstOffer) {
+        booking = await Booking.create(buildBooking(false));
+      } else {
+        throw err;
+      }
+    }
   } catch (err) {
     await Seat.updateMany({ holdId }, { $set: RELEASE });
     throw err;
@@ -108,13 +147,8 @@ export async function releaseBooking({ bookingId, userId }) {
 }
 
 /**
- * PAY for a booking.
- * Order matters so nobody pays for a seat they do not get:
- *   1. atomically move pending -> processing (only if the hold is still valid)
- *   2. extend the seat hold a little so the sweeper cannot release it mid-payment
- *   3. charge
- *   4. success -> seats sold + booking paid | failure -> seats released
- * Sending the same pay request twice is safe: only one request wins step 1.
+ * PAY with the demo gateway (PAYMENT_PROVIDER=mock).
+ * Because holds never outlive the booking deadline, a payment after the deadline fails here too.
  */
 export async function confirmBooking({ bookingId, userId, forceFail = false }) {
   const booking = await Booking.findOneAndUpdate(
@@ -175,7 +209,7 @@ export async function confirmBooking({ bookingId, userId, forceFail = false }) {
   );
   const paid = await Booking.findByIdAndUpdate(
     booking._id,
-    { $set: { status: "paid", paymentRef: payment.reference } },
+    { $set: { status: "paid", paymentRef: payment.reference, paidAt: new Date() } },
     { new: true }
   );
 
