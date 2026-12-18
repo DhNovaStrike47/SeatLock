@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 const base = { standardHeaders: "draft-7", legacyHeaders: false };
 
@@ -26,4 +26,21 @@ export const holdLimiter = rateLimit({
   limit: Number(process.env.HOLD_LIMIT_PER_MIN) || 15,
   keyGenerator: (req) => req.user.id,
   message: { error: "You are trying too fast. Please wait a minute." },
+});
+
+// Asking for a sign-up code: per IP, so nobody can flood inboxes
+export const otpSendLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60_000,
+  limit: 10,
+  message: { error: "Too many codes requested. Try again in a few minutes." },
+});
+
+// Asking for a payment code: per USER. Runs after requireAuth.
+export const payOtpLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60_000,
+  limit: 10,
+  keyGenerator: (req) => req.user.id,
+  message: { error: "Too many codes requested. Try again in a few minutes." },
 });
