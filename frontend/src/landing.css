@@ -1,0 +1,275 @@
+/* ====================================================================
+   Landing screen for guests: hero, how it works, extras.
+   Loaded after concerts.css, before background.css (see main.jsx).
+   ==================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Righteous&family=Fraunces:ital,opsz,wght@1,9..144,700&display=swap");
+
+
+.landing { --lh-grad: linear-gradient(90deg, #60a5fa, #a78bfa 55%, #f0abfc); }
+:root[data-theme="light"] .landing { --lh-grad: linear-gradient(90deg, #2563eb, #7c3aed 55%, #db2777); }
+
+/* ---------- Hero (the first screen) ---------- */
+.lh {
+  min-height: calc(100svh - 96px);
+  display: flex;
+  flex-direction: column;
+  padding-top: 6px;
+  overflow-x: clip;
+}
+.lh-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+  padding: 24px 0;
+}
+.lh-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.lh-copy > * { animation: lh-rise 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes lh-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+.lh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #16a34a;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+}
+.lh-pill b { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 10px #22c55e; animation: blink 1.4s ease-in-out infinite; }
+
+.lh h2 {
+  margin: 0;
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  font-style: italic; /* hero heading font - change here */
+  font-weight: 700;
+  font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.lh h2 .grad { padding-right: 0.08em; background: var(--lh-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lh-lead { margin: 0; max-width: 520px; font-size: 1.08rem; line-height: 1.6; color: var(--muted); }
+
+.lh-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.lh-points li { display: flex; align-items: center; gap: 12px; font-size: 0.98rem; }
+.lh-points li span {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: color-mix(in srgb, #6366f1 16%, transparent);
+  border: 1px solid color-mix(in srgb, #818cf8 35%, transparent);
+}
+
+.lh-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.lh-cta .btn { width: auto; margin: 0; padding: 13px 26px; font-size: 1rem; border-radius: 12px; }
+.lh-cta .btn.primary { box-shadow: 0 12px 30px rgba(99, 102, 241, 0.4); }
+.lh-trust { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ---------- Hero picture: a mock seat map ---------- */
+.lh-art { position: relative; width: min(100%, 520px); justify-self: center; margin: 14px; animation: lh-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
+.lh-glow {
+  position: absolute;
+  inset: -12% -8%;
+  z-index: -1;
+  background:
+    radial-gradient(50% 50% at 30% 30%, rgba(99, 102, 241, 0.32), transparent 70%),
+    radial-gradient(45% 45% at 78% 72%, rgba(236, 72, 153, 0.2), transparent 70%);
+  filter: blur(8px);
+}
+.lh-map {
+  padding: 18px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.28);
+}
+.lh-stage {
+  margin-bottom: 14px;
+  padding: 7px;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 6px;
+  color: var(--muted);
+  border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, #6366f1 22%, transparent), transparent);
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.25);
+}
+.lh-seats { display: grid; grid-template-columns: repeat(11, 1fr); gap: 7px; }
+.lh-seat {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #22c55e;
+  opacity: 0.85;
+  animation: lh-twinkle 5s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.lh-seat.sold { background: var(--grey); opacity: 0.75; animation: none; }
+.lh-seat.held { background: #f59e0b; animation: none; }
+.lh-seat.pick { background: #3b82f6; opacity: 1; box-shadow: 0 0 14px rgba(96, 165, 250, 0.85); animation: lh-pick 2s ease-in-out infinite; }
+@keyframes lh-twinkle { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.45; } }
+@keyframes lh-pick { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+
+.lh-legend { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 0.75rem; color: var(--muted); }
+.lh-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lh-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: #22c55e; }
+.lh-dot.pick { background: #3b82f6; }
+.lh-dot.sold { background: var(--grey); }
+
+.lh-chip {
+  position: absolute;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  animation: lh-float 6s ease-in-out infinite;
+}
+.lh-chip.a { top: -16px; right: -8px; }
+.lh-chip.b { bottom: 40px; left: -16px; color: #4ade80; animation-delay: -2s; }
+.lh-chip.c { bottom: -16px; right: 26px; animation-delay: -4s; }
+@keyframes lh-float { 50% { transform: translateY(-8px); } }
+:root[data-theme="light"] .lh-chip { box-shadow: 0 12px 28px rgba(31, 41, 90, 0.15); }
+:root[data-theme="light"] .lh-chip.b { color: #15803d; }
+:root[data-theme="light"] .lh-map { box-shadow: 0 24px 60px rgba(31, 41, 90, 0.14); }
+:root[data-theme="light"] .lh-pill { color: #166534; }
+
+/* ---------- Bottom of the first screen: stats and scroll hint ---------- */
+.lh-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--line);
+}
+.lh-stats { display: flex; gap: clamp(18px, 4vw, 44px); list-style: none; margin: 0; padding: 0; }
+.lh-stats strong { display: block; font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -0.02em; }
+.lh-stats span { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px; }
+.lh-scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.lh-scroll:hover { color: var(--text); border-color: #818cf8; }
+.lh-arrow { display: inline-block; animation: lh-bounce 1.6s ease-in-out infinite; }
+@keyframes lh-bounce { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+
+/* ---------- Scroll reveal ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease var(--delay, 0ms), transform 0.7s ease var(--delay, 0ms);
+}
+.reveal.in { opacity: 1; transform: none; }
+
+/* ---------- How it works ---------- */
+.how { margin: 56px 0 0; text-align: center; }
+.eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #818cf8; }
+.how h3 { margin: 6px 0 26px; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -0.02em; }
+.how-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; text-align: left; }
+.how-step {
+  padding: 22px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 76%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.how-num {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+}
+.how-step h4 { margin: 0 0 6px; font-size: 1.05rem; }
+.how-step p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+:root[data-theme="light"] .how-step { box-shadow: 0 10px 30px rgba(31, 41, 90, 0.08); }
+
+/* ---------- Feature chips: infinite horizontal marquee ---------- */
+.extras {
+  margin-top: 26px;
+  padding: 4px 0;
+  overflow: hidden;
+  /* soft fade on the left and right edges */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.extras-track {
+  display: flex;
+  width: max-content;
+  animation: extras-scroll 45s linear infinite; /* bigger number = slower */
+  will-change: transform;
+}
+.extras:hover .extras-track { animation-play-state: paused; }
+.extras-group { display: flex; flex-shrink: 0; gap: 10px; padding-right: 10px; }
+@keyframes extras-scroll { to { transform: translateX(-50%); } }
+.extra {
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--card) 76%, transparent);
+  border: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .extras { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .extras-track { animation: none; }
+}
+
+/* the concert list starts below the landing screen */
+.concerts-section { scroll-margin-top: 12px; }
+.landing + .concerts-section { margin-top: 60px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px) {
+  .lh { min-height: auto; }
+  .lh-main { grid-template-columns: 1fr; padding: 12px 0 24px; }
+  .lh-art { max-width: 460px; }
+  .how-steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .lh-chip.b { left: -4px; }
+  .lh-chip.a { right: 0; }
+  .lh-scroll { display: none; }
+}
+
+.how-num {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 2px solid #facc15; /* yellow border */
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+}

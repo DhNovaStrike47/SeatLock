@@ -1,0 +1,142 @@
+/* ====================================================================
+   Concerts page: featured card, toolbar, favourites.
+   Loaded AFTER index.css and light-theme.css (see main.jsx).
+   ==================================================================== */
+:root { --heart: #e0115f; }
+
+/* ---------- Slimmer guest hero ---------- */
+.guest-hero { padding: 14px 20px; margin: 4px 0 14px; border-radius: 16px; gap: 12px; }
+.guest-hero h2 { font-size: clamp(1.3rem, 2.4vw, 1.8rem); margin: 6px 0 2px; }
+.guest-hero p { font-size: 0.9rem; }
+.guest-cta .btn { padding: 8px 18px; font-size: 0.88rem; }
+
+/* ---------- Heading and toolbar ---------- */
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 6px 0 10px; }
+.list-head .page-title { margin: 0; }
+.list-head .result-count { margin: 0; }
+
+.filters {
+  display: grid;
+  grid-template-columns: auto minmax(200px, 1fr) 190px 190px auto;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 18px;
+}
+.filters .filter-search { max-width: none; width: 100%; min-width: 0; }
+.filters .filter-select { width: 100%; min-width: 0; }
+@media (max-width: 1000px) {
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters .view-tabs { grid-column: 1 / -1; justify-self: start; }
+  .filters .filter-search { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .filters { grid-template-columns: 1fr; }
+}
+
+/* ---------- Cards: stretched link + heart as siblings ---------- */
+.concert-card, .featured { position: relative; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.concert-link { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.concert-link:focus-visible { outline: 3px solid #60a5fa; outline-offset: -3px; }
+.concert-card .fav, .featured .fav { top: 12px; right: 12px; z-index: 3; }
+.fav.on svg { fill: var(--heart); stroke: var(--heart); }
+
+/* heart that pops up on double-tap */
+.heart-burst {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 4;
+  pointer-events: none;
+  font-size: 5.5rem;
+  line-height: 1;
+  color: var(--heart);
+  filter: drop-shadow(0 6px 24px rgba(224, 17, 95, 0.65));
+  animation: heart-burst 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+@keyframes heart-burst {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  45% { transform: translate(-50%, -50%) scale(0.95); }
+  70% { transform: translate(-50%, -62%) scale(1.05); opacity: 1; }
+  100% { transform: translate(-50%, -90%) scale(1.15); opacity: 0; }
+}
+
+/* ---------- Featured concert (wide card) ---------- */
+.featured {
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(260px, 34vw, 380px);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, var(--accent, #6366f1), #0b1020);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.featured:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45), 0 0 44px color-mix(in srgb, var(--accent, #6366f1) 38%, transparent);
+}
+.featured-art { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.featured-art .poster-img.ready { animation: kenburns 30s ease-in-out infinite alternate; }
+.featured::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(6, 8, 16, 0.92) 0%, rgba(6, 8, 16, 0.62) 52%, rgba(6, 8, 16, 0.22) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--accent, #6366f1) 30%, transparent), transparent 60%);
+}
+.featured::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.1) 50%, transparent 58%);
+  transform: translateX(-130%);
+  animation: banner-shine 9s ease-in-out infinite;
+}
+.featured-body { padding: 28px clamp(18px, 3vw, 36px); max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
+.featured-tag {
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
+}
+.featured h3 { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.6rem); line-height: 1.05; letter-spacing: -0.02em; }
+.featured-artist { margin: 0; font-size: 1.05rem; opacity: 0.92; }
+.featured-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.92rem; opacity: 0.95; }
+.featured-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
+.featured-price { font-weight: 700; }
+.featured-cta {
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed);
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45);
+  pointer-events: none; /* clicks go to the link that covers the card */
+  transition: transform 0.2s ease;
+}
+.featured:hover .featured-cta { transform: translateX(4px); }
+
+/* the featured card is dark in both themes (it sits on a photo) */
+:root[data-theme="light"] .featured {
+  --bg: #0f1117;
+  --card: #181b24;
+  --line: #2a2f3d;
+  --text: #e8eaf0;
+  --muted: #8b92a5;
+  color: #fff;
+  box-shadow: 0 18px 44px rgba(31, 41, 90, 0.25);
+}
