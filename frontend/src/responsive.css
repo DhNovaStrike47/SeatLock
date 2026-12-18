@@ -1,0 +1,336 @@
+/* ====================================================================
+   RESPONSIVE LAYER: phones, tablets, laptops and large screens.
+
+   Loaded LAST (see main.jsx), so it wins over the older rules.
+   It only changes layout, spacing, sizes and touch behaviour.
+   Colours, fonts and the look of your design are not touched.
+   To undo everything: delete the import line in main.jsx.
+
+   Breakpoints used below
+     >= 1800  large monitors          <= 900   tablets (portrait) and down
+     <= 1200  small laptops           <= 640   phones
+     <= 1024  tablets (landscape)     <= 480   small phones
+                                      <= 380   very small phones
+   Also: touch screens (pointer: coarse / hover: none), phones turned
+   sideways (short height) and notches (safe-area insets).
+   ==================================================================== */
+
+/* ---------- 1) Base rules for every screen ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-width: 320px; overflow-x: clip; } /* "clip" (not "hidden") keeps the sticky checkout panel working */
+img, video { max-width: 100%; }
+
+/* 100vh is too tall on phones (the address bar); dvh follows the real height */
+.app-shell { min-height: 100vh; min-height: 100dvh; }
+.splash { min-height: 100vh; min-height: 100dvh; }
+
+/* grid and flex children may shrink instead of pushing the page wider */
+.field, .form-grid > *, .admin-row > *, .booking-head > * { min-width: 0; }
+.info-page { overflow-wrap: break-word; }
+
+/* keyboard focus is always visible (":where" adds no specificity, so it never fights older rules) */
+:where(a, button, summary, input, select, textarea, [role="tab"]):focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* the concert grid used a fixed 300px minimum: wider than a 320px phone */
+.concerts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+
+/* keep the content clear of notches and rounded corners (needs viewport-fit=cover in index.html) */
+.page {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+.sf-bar { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+/* pop-ups: centre when they fit, scroll when they do not (grid centring could cut off the top) */
+.au-modal {
+  display: flex;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.au-card-modal { margin: auto; }
+.overlay {
+  display: flex;
+  overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.overlay > .receipt { margin: auto; }
+
+/* seat map: row letters stay visible while the rows scroll sideways */
+.row-label { position: sticky; left: 0; z-index: 1; background-color: var(--card); }
+.seat { touch-action: manipulation; }
+.seatmap-scroll { max-height: 70vh; max-height: 70dvh; overscroll-behavior: contain; }
+
+/* ---------- 2) Large monitors ---------- */
+@media (min-width: 1800px) {
+  .page, .sf-wrap { max-width: 1560px; }
+}
+@media (min-width: 2400px) {
+  html { font-size: 112.5%; }
+  .page, .sf-wrap { max-width: 1800px; }
+}
+
+/* ---------- 3) Desktop: the checkout panel sticks, so it must never be taller than the window ---------- */
+@media (min-width: 901px) {
+  .panel {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ---------- 4) Small laptops ---------- */
+@media (max-width: 1200px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+
+/* ---------- 5) Tablets (landscape) and below: two-row header ----------
+   Row 1: logo on the left, name and Log out (or Log in / Sign up) on the right.
+   Row 2: the page links, with the light/dark switch at the right end.
+   ("display: contents" lets the children of .user be placed directly in the header.) */
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 290px; }
+
+  .topbar { gap: 8px 12px; }
+  .brand-link { order: 1; margin-right: auto; }
+  .user { display: contents; }
+  .user > span, .user > .btn { order: 2; }
+  .user > .theme-toggle { order: 4; }
+  .nav {
+    order: 3;
+    flex: 1 1 calc(100% - 72px); /* always wider than what is left in row 1, so it starts row 2 */
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-link { white-space: nowrap; flex-shrink: 0; }
+  .nav-link:focus-visible { outline-offset: -2px; }
+}
+
+/* ---------- 6) Tablets (portrait) and below ---------- */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  /* the seat map comes first, then "Your booking" (it used to jump to the top and push the map down) */
+  .panel { position: static; order: 1; max-height: none; overflow: visible; }
+  .seat-lines { max-height: none; overflow: visible; }
+  .seatmap-scroll { max-height: 64vh; max-height: 64dvh; }
+  .landing + .concerts-section { margin-top: 44px; }
+
+  /* section picker: the 10 buttons of a row share the width (tablets and phones) */
+  .picker-row { width: 100%; }
+  .picker-tier { flex-shrink: 0; }
+  .pick { flex: 1 1 0; width: auto; min-width: 0; max-width: 76px; height: 38px; }
+}
+
+/* ---------- 7) Phones ---------- */
+@media (max-width: 640px) {
+  .page {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .topbar { margin-bottom: 12px; }
+  .logo-word { font-size: 1.3rem; }
+  .topbar .logo-badge { --b: 34px; }
+
+  /* "Signed in as Name": keep only the name (the font-size trick hides the text, not the strong) */
+  .user > span { font-size: 0; }
+  .user > span strong {
+    display: inline-block;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    font-size: 0.85rem;
+  }
+
+  .page-title { font-size: 1.2rem; }
+
+  /* concert list */
+  .concerts { gap: 14px; }
+  .concert-body { padding: 12px 14px; }
+  .concert-hero { padding-top: 54px; } /* keeps the title clear of the heart and the microphone icon */
+  .filters .view-tabs { display: flex; width: 100%; }
+  .filters .view-tabs button { flex: 1; }
+  .filters .btn.small { justify-self: stretch; }
+
+  /* landing hero */
+  .lh h2 { font-size: clamp(2.1rem, 9.5vw, 2.9rem); }
+  .lh-lead { font-size: 1rem; }
+  .lh-points li span { width: 32px; height: 32px; }
+  .lh-art { width: 100%; margin: 8px; }
+  .lh-map { padding: 12px; }
+  .lh-seats { gap: 5px; }
+  .lh-chip { padding: 6px 10px; font-size: 0.72rem; }
+  .lh-bottom { padding: 12px 0 16px; }
+  .landing + .concerts-section { margin-top: 36px; }
+  .how { margin-top: 40px; }
+  .how-step { padding: 18px; }
+
+  /* concert page: banner */
+  .banner { padding: 14px; gap: 12px; }
+  .banner.has-poster { min-height: 220px; }
+  .banner h2 { font-size: 1.2rem; }
+  .banner-side { min-width: 0; width: 100%; }
+  .banner-btns { justify-content: flex-start; }
+  .banner-btns .btn { flex: 1 1 auto; }
+  .offer { flex-wrap: wrap; gap: 8px 12px; padding: 12px; }
+  .offer-tag { margin-left: 0; }
+
+  /* section picker (phones): smaller gaps and text so all 10 buttons fit */
+  .picker, .seatmap { padding: 10px; }
+  .picker-row { gap: 4px; }
+  .picker-tier { width: 14px; }
+  .pick { max-width: none; height: 36px; padding: 0; font-size: 0.7rem; }
+
+  /* bigger seats are easier to tap */
+  .seat { width: 28px; height: 28px; }
+  .seat-row { gap: 6px; }
+  .row-seats { gap: 5px; }
+  .legend { gap: 8px 12px; }
+  .legend .seat { width: 18px; height: 18px; }
+
+  /* checkout panel */
+  .panel { padding: 14px; }
+  .group-box { flex-wrap: wrap; }
+
+  /* my bookings */
+  .booking-card { padding: 12px; }
+  .booking-head { align-items: flex-start; }
+  .booking-head > .btn { width: 100%; }
+  .booking-actions { width: 100%; }
+  .booking-actions .btn { flex: 1 1 auto; }
+
+  /* payment receipt */
+  .receipt { padding: 18px 14px; }
+  .tickets-scroll { max-height: 42vh; max-height: 42dvh; }
+
+  /* sign-in and payment code pop-ups */
+  .au-card { padding: 22px 18px; border-radius: 18px; }
+  .au-title { font-size: 1.35rem; }
+  .au-close { top: 10px; right: 10px; width: 40px; height: 40px; }
+
+  /* admin: details on top, the four numbers below (side by side they squeezed the title) */
+  .admin-head { flex-wrap: wrap; }
+  .admin-card { padding: 14px; }
+  .admin-row { flex-direction: column; gap: 12px; }
+  .admin-stats { grid-template-columns: repeat(2, 1fr); gap: 10px 18px; text-align: left; }
+  .admin-actions .btn { flex: 1 1 auto; }
+
+  /* ticket scanner */
+  .scan-result { min-height: 220px; padding: 18px; }
+  .scan-icon { font-size: 3rem; }
+
+  /* information pages */
+  .info-page { padding: 12px 0 6px; }
+  .info-card { padding: 16px; }
+  .info-cta { width: 100%; justify-content: center; }
+  .info-cta-row .btn { flex: 1 1 100%; }
+
+  /* footer */
+  .sf-wrap { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  .sf-seo { padding-top: 24px; }
+  .sf-main { padding: 36px 0 40px; }
+  .sf-apps { flex-direction: column; align-items: stretch; }
+  .sf-apps .sf-badge { width: 100%; max-width: none; }
+  /* the thin divider lines between footer links would start a wrapped row: use spacing instead */
+  .sf-inline { column-gap: 18px; }
+  .sf-inline li + li { border-left: 0; margin-left: 0; padding-left: 0; }
+
+  /* messages and picture viewer */
+  .toast-wrap { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; max-width: none; }
+  .lightbox { padding: 12px; }
+  .lightbox img { max-height: 80vh; max-height: 80dvh; }
+}
+
+/* ---------- 8) Small phones ---------- */
+@media (max-width: 480px) {
+  .nav-link { padding: 8px 12px; }
+  .lh-cta .btn { flex: 1 1 100%; }
+  .lh-chip.b { bottom: 30px; }
+
+  .scan-ticket { grid-template-columns: 1fr; gap: 2px; }
+  .scan-ticket dd { margin-bottom: 8px; }
+
+  /* concert filters: country and city side by side */
+  .filters { grid-template-columns: 1fr 1fr; }
+
+  /* admin */
+  .admin-thumb { width: 96px; height: 54px; }
+  .admin-left { gap: 12px; }
+
+  /* admin form */
+  .group-row .input { padding: 8px 4px; text-align: center; }
+  .form-actions { flex-direction: column; }
+  .form-actions .btn { width: 100%; }
+
+  .sf-col a { padding: 2px 0; }
+}
+
+/* ---------- 9) Very small phones (320 to 380px) ---------- */
+@media (max-width: 380px) {
+  .logo-word { font-size: 1.15rem; }
+  .topbar .logo-badge { --b: 30px; }
+  .user > span strong { max-width: 64px; }
+  .dl-box { min-width: 40px; height: 46px; }
+  .dl-num { font-size: 1.25rem; }
+  .dl-units { gap: 4px; }
+  .au-card { padding: 20px 14px; }
+  .receipt { padding: 16px 10px; }
+  .seat { width: 26px; height: 26px; }
+}
+
+/* ---------- 10) Touch screens: no "stuck" hover effects after a tap ---------- */
+@media (hover: none) {
+  .concert-card:hover, .featured:hover { transform: none; }
+  .concert-card:hover .poster-img.ready { transform: none; }
+  .concert-card:hover .concert-hero::after { transform: translateX(-120%); transition: none; }
+  .seat.available:hover { transform: none; opacity: 0.85; }
+  .pick:hover { transform: none; filter: none; }
+  .fav:hover { transform: none; }
+  .btn.primary:not(:disabled):hover { transform: none; }
+}
+
+/* ---------- 11) Touch screens: finger-sized buttons, and inputs that do not make iOS zoom ---------- */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn.small { min-height: 40px; }
+  .nav-link { min-height: 40px; display: inline-flex; align-items: center; }
+  .view-tabs button { min-height: 40px; }
+  .fav { width: 44px; height: 44px; }
+  .pick { min-height: 36px; }
+  .stepper button { width: 40px; height: 40px; }
+  .au-eye { padding: 10px; }
+  .sf-top { min-height: 40px; padding: 8px 14px; }
+  .seat { width: 28px; height: 28px; }
+  .row-seats { gap: 5px; }
+  .legend .seat { width: 18px; height: 18px; }
+  .input { min-height: 42px; }
+  /* small text links inside a sentence get a bigger tap area without changing the line height */
+  .au-switch button, .otp-link { padding: 8px 6px; margin: -8px -6px; }
+  /* iOS zooms the page when a field's text is smaller than 16px */
+  html :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.otp-input) {
+    font-size: 16px;
+  }
+}
+
+/* ---------- 12) Phones turned sideways (short screens) ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lh { min-height: auto; }
+  .lh h2 { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+  .au-card { padding: 16px 22px; }
+  .au-sub { margin-bottom: 10px; }
+  .tickets-scroll { max-height: 34vh; max-height: 34dvh; }
+  .seatmap-scroll { max-height: 72vh; max-height: 72dvh; }
+  .splash { min-height: 70vh; }
+  .ws-hello { margin-top: 12px; }
+}

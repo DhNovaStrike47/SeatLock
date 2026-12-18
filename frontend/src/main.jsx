@@ -10,6 +10,7 @@ import "./tickets.css"; // QR code and USED / EXPIRED stamp on tickets
 import "./footer.css"; // site footer
 import "./info.css"; // About, Terms, Privacy and the other information pages
 import "./green-otp.css"; // last: green action buttons and the OTP code field
+import "./responsive.css"; // very last: layout for phones, tablets and large screens (delete this line to undo)
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
