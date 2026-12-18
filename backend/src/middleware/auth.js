@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { HttpError } from "./errorHandler.js";
+import User from "../models/User.js";
 
 export function signToken(user) {
   return jwt.sign(
@@ -21,5 +22,16 @@ export function requireAuth(req, res, next) {
     next();
   } catch {
     next(new HttpError(401, "Session expired. Please log in again"));
+  }
+}
+
+// Role is read from the database, so removing someone's admin role works immediately.
+export async function requireAdmin(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id).select("role");
+    if (user?.role !== "admin") return next(new HttpError(403, "Admins only"));
+    next();
+  } catch (err) {
+    next(err);
   }
 }
