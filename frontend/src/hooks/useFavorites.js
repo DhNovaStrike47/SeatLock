@@ -47,9 +47,19 @@ export default function useFavorites(user, onRequireLogin, onError) {
 
       setIds((prev) => (wantSaved ? add(prev) : remove(prev))); // instant: the heart turns on at once
       try {
-        if (wantSaved) await api.put(`/favorites/${showId}`);
-        else await api.delete(`/favorites/${showId}`);
-        // success: keep what the person sees (the list is re-read from the server on the next page load)
+        const { data } = wantSaved ? await api.put(`/favorites/${showId}`) : await api.delete(`/favorites/${showId}`);
+        pending.current.delete(showId);
+        // The server answers with the list it really stored. That list is the truth: if this concert is not
+        // in the wanted state there, the heart must not pretend (this used to hide a saving bug).
+        const saved = Array.isArray(data?.ids) ? data.ids : null;
+        if (saved) {
+          if (saved.includes(showId) !== wantSaved) {
+            setIds((prev) => (wantSaved ? remove(prev) : add(prev))); // undo
+            errorRef.current?.("Could not update your saved concerts. Please try again.");
+            return false;
+          }
+          if (pending.current.size === 0) setIds(saved); // nothing else is running: show exactly what is stored
+        }
         return true;
       } catch (err) {
         console.error("[favourites] request failed:", err?.response?.status, err?.response?.data || err.message);
