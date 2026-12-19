@@ -1,0 +1,7 @@
+/* "Are you sure?" pop-up (used for Log out). It reuses .au-modal and .au-card from index.css,
+   so the dark and the light theme already work. */
+.confirm-card { max-width: 380px; text-align: center; }
+.confirm-icon { font-size: 2.2rem; line-height: 1; margin-bottom: 10px; }
+.confirm-card .au-sub { margin-bottom: 4px; }
+.confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.confirm-actions .btn { flex: 1 1 140px; width: auto; margin: 0; } /* side by side, stacked when the screen is narrow */

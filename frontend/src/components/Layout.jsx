@@ -1,11 +1,22 @@
+import { useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import Footer from "./Footer.jsx";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import useTheme from "../hooks/useTheme";
 
 // phase: "" | "intro" | "opening" (the welcome animation after login)
 export default function Layout({ user, route, onLogout, onLogin, phase = "", children }) {
   const [theme, toggleTheme] = useTheme();
+
+  // "Log out" asks first.
+  const [askLogout, setAskLogout] = useState(false);
+  if (!user && askLogout) setAskLogout(false); // the session ended by itself (it expired): close the question for good
+  const logoutButton = useRef(null);
+  const cancelLogout = () => {
+    setAskLogout(false);
+    logoutButton.current?.focus(); // keyboard users land back on the button they used
+  };
 
   const link = (href, label, active) => (
     <a href={href} className={`nav-link ${active ? "active" : ""}`}>
@@ -36,7 +47,7 @@ export default function Layout({ user, route, onLogout, onLogin, phase = "", chi
               <span>
                 Signed in as <strong>{user.name}</strong>
               </span>
-              <button className="btn small ghost" onClick={onLogout}>
+              <button ref={logoutButton} className="btn small ghost" onClick={() => setAskLogout(true)}>
                 Log out
               </button>
             </div>
@@ -55,6 +66,21 @@ export default function Layout({ user, route, onLogout, onLogin, phase = "", chi
         {children}
       </div>
       <Footer phase={phase} />
+
+      {askLogout && (
+        <ConfirmDialog
+          icon="👋"
+          title="Log out of SeatLock?"
+          text="Seats you are holding stay reserved until the timer runs out. You will need to log in again to continue booking."
+          confirmLabel="Log out"
+          cancelLabel="Stay logged in"
+          onCancel={cancelLogout}
+          onConfirm={() => {
+            setAskLogout(false);
+            onLogout();
+          }}
+        />
+      )}
     </div>
   );
 }
