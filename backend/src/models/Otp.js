@@ -3,9 +3,11 @@ import mongoose from "mongoose";
 // One row per pending code.
 // - purpose "register": key = the email; name + passwordHash are kept until the code is entered
 // - purpose "payment":  key = the booking id; verifiedAt is set once the right code was entered
+// - purpose "login":    key = the email; the code asked for after a right password
+// - purpose "reset":    key = the email; the code for "forgot password"
 const otpSchema = new mongoose.Schema(
   {
-    purpose: { type: String, enum: ["register", "payment"], required: true },
+    purpose: { type: String, enum: ["register", "payment", "login", "reset"], required: true },
     key: { type: String, required: true },
     userId: { type: String, default: null },
     email: { type: String, required: true },

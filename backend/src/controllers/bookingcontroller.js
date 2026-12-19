@@ -20,11 +20,11 @@ import {
 
 // POST /api/bookings/hold   body: { showId, seats: [...], attendees: { "A1-1-1": "Name" } }
 export const createHold = asyncHandler(async (req, res) => {
-  const { showId, seats } = req.body;
+  const { showId, seats } = req.body || {}; // Express 5 leaves req.body undefined when nothing was sent
   if (typeof showId !== "string" || !Array.isArray(seats) || !seats.every((s) => typeof s === "string")) {
     throw new HttpError(400, "showId (string) and seats (array of strings) are required");
   }
-  const raw = req.body.attendees;
+  const raw = req.body?.attendees;
   const attendees = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
 
   const { booking, replayed } = await holdSeats({

@@ -66,7 +66,14 @@ export default function App() {
         sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
         setUser(data.user);
       })
-      .catch(() => {});
+      .catch((err) => {
+        // The token is no longer valid (expired, or the server secret changed): sign out now instead of
+        // showing a logged-in page that fails on the first click. (/auth calls are skipped by the API client.)
+        if (err.response?.status === 401) {
+          clearToken();
+          window.dispatchEvent(new Event("auth:expired"));
+        }
+      });
   }, []);
 
   // The API client fires this when the server says the token is invalid or expired
