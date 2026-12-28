@@ -25,7 +25,9 @@ export default function MyBookingsPage({ user }) {
   if (!bookings) return <Splash inline text="Loading your bookings..." />;
 
   const active = bookings.filter((b) => b.status === "pending");
-  const paid = bookings.filter((b) => b.status === "paid");
+  const isPast = (b) => Boolean(b.validUntil) && new Date(b.validUntil) < new Date(); // concert is over
+  const paid = bookings.filter((b) => b.status === "paid" && !isPast(b));
+  const past = bookings.filter((b) => b.status === "paid" && isPast(b));
   const refunded = bookings.filter((b) => b.status === "refunded");
   const ticketCount = paid.reduce((n, b) => n + b.items.length, 0);
 
@@ -73,7 +75,7 @@ export default function MyBookingsPage({ user }) {
 
       {paid.length > 0 && (
         <section>
-          <h3 className="section-title">Confirmed tickets</h3>
+          <h3 className="section-title">Upcoming tickets</h3>
           {paid.map((b) => (
             <div className="booking-card" key={b._id}>
               <div className="booking-head">
@@ -120,6 +122,29 @@ export default function MyBookingsPage({ user }) {
                   Seats: {b.seats.join(", ")} (concert details are no longer available)
                 </p>
               )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {past.length > 0 && (
+        <section>
+          <h3 className="section-title">Past concerts</h3>
+          {past.map((b) => (
+            <div className="booking-card" key={b._id}>
+              <div className="booking-head">
+                <div>
+                  <strong>{b.show?.title || "Concert"}</strong>
+                  <p className="muted small">
+                    Seats {b.seats.join(", ")} · {formatINR(b.amount)} · {formatDateTime(b.show?.startsAt)}
+                  </p>
+                </div>
+                {b.show && (
+                  <button className="btn small ghost" onClick={() => downloadReceipt({ booking: b, show: b.show, user })}>
+                    ⬇ Receipt (PDF)
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </section>

@@ -1,4 +1,5 @@
 import Booking from "../models/Booking.js";
+import User from "../models/User.js";
 
 // FIRST_BOOKING_DISCOUNT_PERCENT=10  (0 switches the offer off)
 // FIRST_BOOKING_DISCOUNT_MAX=0       (largest discount in rupees, 0 = no limit)
@@ -30,9 +31,10 @@ export async function isFirstBookingEligible(userId) {
     { $unset: { firstOffer: 1 } }
   );
 
-  const [paid, holding] = await Promise.all([
+  const [before, paid, holding] = await Promise.all([
+    User.exists({ _id: userId, hasBooked: true }),
     Booking.exists({ userId, status: "paid" }),
     Booking.exists({ userId, firstOffer: true }),
   ]);
-  return !paid && !holding;
+  return !before && !paid && !holding;
 }

@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["user", "admin"], default: "user" },
     // showIds of the concerts this person saved with the heart button (the favourites API reads and writes this)
     favorites: { type: [String], default: [] },
+    // set before old bookings are deleted, so the first-booking discount is not given twice
+    hasBooked: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

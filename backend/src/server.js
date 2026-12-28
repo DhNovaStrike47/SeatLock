@@ -4,6 +4,7 @@ import app from "./app.js";
 import { connectDB } from "./config/db.js";
 import { initSocket } from "./sockets/index.js";
 import { startExpirySweeper } from "./jobs/expireHolds.js";
+import { startShowCleanup } from "./jobs/purgeOldShows.js";
 import Checkin from "./models/Admission.js";
 import Otp from "./models/Otp.js";
 
@@ -26,6 +27,7 @@ async function start() {
   const server = http.createServer(app);
   initSocket(server);
   startExpirySweeper(10_000);
+  startShowCleanup(); // removes concerts that ended more than CLEANUP_DAYS ago
 
   server.listen(PORT, () => {
     console.log(`API running on http://localhost:${PORT}`);
