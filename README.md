@@ -11,12 +11,13 @@ Built for the "Concert Seat Booking" problem statement: 50,000 seats, hundreds o
 - **No double selling**, even with hundreds of simultaneous requests (proved by a test script)
 - **Live updates** over Socket.IO, **auto-expiring holds** and idempotent requests
 - **Payments:** Razorpay (test or live keys, signature check and webhook) or a built-in mock gateway
-- **Email OTP** (Nodemailer, Gmail SMTP) to sign up and again before paying
+- **Email OTP** (Brevo API, or SMTP with Nodemailer) for sign-up, payment, password reset and login (turn off with `LOGIN_OTP=false`)
 - **First-booking discount** (10% by default)
 - **QR e-tickets**, printable tickets and a **PDF receipt**
 - **Scan tickets page** for admins: camera or typed number, each ticket works once
 - **Admin page** to create concerts with venue, dates, seat layout, prices and poster
 - **Concert list** with search, country and city filters, **favourites**, a landing page and **dark and light themes**
+- **Automatic cleanup:** finished concerts are hidden at once, summarised and deleted 5 days later
 - **JWT login**, bcrypt passwords and **rate limiting**
 
 | Role | Can do |
@@ -32,7 +33,7 @@ Built for the "Concert Seat Booking" problem statement: 50,000 seats, hundreds o
 | Frontend | React (Vite), axios, socket.io-client, qrcode-generator, jsQR |
 | Backend | Node.js, Express, Socket.IO |
 | Database | MongoDB with Mongoose |
-| Auth and email | JWT, bcryptjs, email OTP with Nodemailer |
+| Auth and email | JWT, bcryptjs, email OTP with Brevo or Nodemailer |
 | Payments | Razorpay (Checkout, Orders API, webhook) or mock gateway |
 | Protection | express-rate-limit |
 
@@ -44,13 +45,14 @@ SeatLock/
 │   ├── scripts/        seed, create demo concert, make admin, tests (concurrency, mail, Razorpay)
 │   └── src/
 │       ├── config/       database and payment provider
-│       ├── models/       User, Show, Seat, Booking, Otp, Admission
+│       ├── models/       User, Show, Seat, Booking, Otp, Admission, SalesSummary
 │       ├── controllers/  thin HTTP layer
 │       ├── routes/       API routes
 │       ├── services/     business logic: holds, checkout, Razorpay, OTP, mail, offer, tickets
-│       ├── jobs/         background sweeper for expired holds
+│       ├── jobs/         expired-hold sweeper and old-concert cleanup
 │       ├── sockets/      Socket.IO setup and broadcasts
-│       └── middleware/   auth, rate limits, error handling
+│       └── middleware/   auth, rate limits, error handling, hiding finished concerts
+│       ├── utils/        concert expiry check
 └── frontend/
     ├── public/           static files
     └── src/
@@ -91,7 +93,10 @@ RAZORPAY_WEBHOOK_SECRET=any-long-random-string
 FIRST_BOOKING_DISCOUNT_PERCENT=10
 FIRST_BOOKING_DISCOUNT_MAX=0
 
-# email codes (leave SMTP_HOST empty in development: the code is printed in the backend terminal)
+# email codes: Brevo is used if its key is set, otherwise SMTP.
+# Leave both empty in development: the code is printed in the backend terminal.
+# With Brevo, MAIL_FROM must be a verified sender.
+BREVO_API_KEY=
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=you@gmail.com
@@ -99,9 +104,15 @@ SMTP_PASS=your-16-character-app-password
 MAIL_FROM=SeatLock <you@gmail.com>
 OTP_MINUTES=10
 OTP_RESEND_SECONDS=30
+LOGIN_OTP=true
 
 # a ticket works until this many hours after the concert starts
 TICKET_VALID_HOURS_AFTER_START=6
+
+# cleanup of finished concerts (deletes only when DRY_RUN is false)
+CLEANUP_ENABLED=true
+CLEANUP_DAYS=5
+CLEANUP_DRY_RUN=true
 ```
 Create the demo concert and start the API:
 ```bash
@@ -128,8 +139,10 @@ npm run dev
 ```
 Open http://localhost:5173. Sessions are stored per tab, so two accounts in two tabs can compete for the same seat.
 
-### 3. Email (Gmail)
-Turn on 2-Step Verification, create an app password at myaccount.google.com/apppasswords, put the 16 characters (no spaces) in `SMTP_PASS` and set `SMTP_HOST=smtp.gmail.com`. Restart the backend (it reads `.env` only at startup) and test with `node scripts/testMail.js`.
+### 3. Email
+**Brevo (needed on Render's free plan, which blocks SMTP ports):** verify your sender address in Brevo, set `BREVO_API_KEY` and `MAIL_FROM`, then restart the backend.
+
+**Gmail SMTP (local alternative):** Turn on 2-Step Verification, create an app password at myaccount.google.com/apppasswords, put the 16 characters (no spaces) in `SMTP_PASS` and set `SMTP_HOST=smtp.gmail.com`. Restart the backend (it reads `.env` only at startup) and test with `node scripts/testMail.js`.
 
 ### 4. Razorpay (test mode)
 Set `PAYMENT_PROVIDER=razorpay` and your test keys. Check them with `node scripts/testRazorpay.js`. For the webhook, point Razorpay to `https://<your-host>/api/payments/webhook` with the same `RAZORPAY_WEBHOOK_SECRET` (it needs a public URL, not `localhost`).
@@ -155,7 +168,7 @@ Concerts and seats are public. Bookings, favourites and tickets need `Authorizat
 | Area | Endpoints |
 |---|---|
 | Public | `GET /api/health`, `GET /api/config`, `GET /api/shows`, `GET /api/shows/:showId`, `GET /api/shows/:showId/image`, `GET /api/seats/summary?showId=`, `GET /api/seats?showId=&section=` |
-| Auth | `POST /api/auth/register/start` (emails a code), `POST /api/auth/register/verify`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register/start` (emails a code), `POST /api/auth/register/verify`, `POST /api/auth/login`, `POST /api/auth/login/verify`, `POST /api/auth/forgot/start`, `POST /api/auth/forgot/verify`, `GET /api/auth/me` |
 | Bookings | `POST /api/bookings/hold`, `GET /api/bookings/offer`, `GET /api/bookings/mine`, `GET /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
 | Payment | `POST /api/bookings/:id/otp`, `POST /api/bookings/:id/otp/verify`, `POST /api/bookings/:id/order` (Razorpay), `POST /api/bookings/:id/verify` (Razorpay), `POST /api/bookings/:id/pay` (mock), `POST /api/payments/webhook` |
 | Favourites | `GET /api/favorites`, `PUT` / `DELETE /api/favorites/:showId` |
@@ -173,6 +186,17 @@ Socket.IO event: `seats:update { showId, labels, status }`, sent to everyone vie
 - **QR tickets work once.** Each code is `SL1.<bookingId>.<seat>.<signature>`, signed with an HMAC, so it cannot be invented or edited. The scanner checks: genuine, paid, right concert, not used, not expired. Letting someone in writes one `Admission` row with a unique index on booking and seat, so two gates cannot admit the same ticket.
 - **First-booking discount.** Applied once, and returned to the user if that booking is cancelled, expires or fails.
 
+## Old concert cleanup
+
+A concert is over at its start time plus `TICKET_VALID_HOURS_AFTER_START`.
+
+| Stage | What happens |
+|---|---|
+| Concert over | Concert page and seat map are hidden; paid bookings move to "Past concerts" with the receipt |
+| `CLEANUP_DAYS` later | A sales summary is saved, then the concert, seats, bookings, scan records and favourites entries are deleted |
+
+The job runs at server start and then hourly. It keeps any concert with open money: a payment in progress, a refund still needed, or a cancelled concert with paid bookings not yet marked `refunded`. Back up the database before setting `CLEANUP_DRY_RUN=false`.
+
 ## Design note: 500,000 people in the first 10 minutes
 
 - Put a **virtual waiting room** in front so the booking system sees steady load.
@@ -189,7 +213,8 @@ Socket.IO event: `seats:update { showId, labels, status }`, sent to everyone vie
 - Rate limit counters are in memory; several servers would need Redis.
 - Posters are stored in MongoDB (up to 3 MB each); production should use object storage and a CDN.
 - The camera scanner needs HTTPS or `localhost`; on a phone over plain HTTP use the typed ticket number.
-- Gmail SMTP has daily limits; production should use a transactional email service.
+- Email providers limit how many messages you can send per day on free plans.
+- Cancelling a concert does not refund buyers automatically.
 
 ## How AI was used
 
