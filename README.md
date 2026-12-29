@@ -36,29 +36,6 @@ Built for the "Concert Seat Booking" problem statement: 50,000 seats, hundreds o
 ### Ticket scanning
 ![Ticket scanning page](frontend/public/screenshots/Screenshot_2026-12-29_153906.png)
 
-### Home
-![Home page](screenshots/home.png)
-
-### Concert list
-![Concert list page](screenshots/concerts.png)
-
-### Seat selection
-![Seat selection page](screenshots/seatmap.png)
-
-### Held seats and price
-![Held seats and price page](screenshots/checkout.png)
-
-### Payment code
-![Payment code page](screenshots/otp.png)
-
-### QR tickets
-![QR tickets page](screenshots/tickets.png)
-
-### Admin dashboard
-![Admin dashboard page](screenshots/admin.png)
-
-### Ticket scanning
-![Ticket scanning page](screenshots/scan.png)
 
 ## Features
 

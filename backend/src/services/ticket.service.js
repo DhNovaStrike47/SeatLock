@@ -131,7 +131,8 @@ export async function scanTicket({ code, showId, staffId }) {
  */
 export async function withTickets(input) {
   const single = !Array.isArray(input);
-  const list = single ? [input] : input;
+  // a Mongoose document must become a plain object first, or { ...b } loses seats and amount
+  const list = (single ? [input] : input).map((b) => (b?.toObject ? b.toObject() : b));
 
   const paid = list.filter((b) => b && b.status === "paid");
   const showIds = [...new Set(paid.map((b) => b.showId))];
