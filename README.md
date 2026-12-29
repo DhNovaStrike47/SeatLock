@@ -4,6 +4,62 @@ A booking service for high-demand concerts. People browse concerts, pick exact s
 
 Built for the "Concert Seat Booking" problem statement: 50,000 seats, hundreds of thousands of users.
 
+## Links
+
+- **Live app:** https://seatlock-lemon.vercel.app/
+- **API:** https://seatlock-k6j5.onrender.com (on Render's free tier the first request can take about a minute)
+- **GitHub:** https://github.com/DhNovaStrike47/SeatLock
+
+## Screenshots
+
+### Home
+![Home page](frontend/public/screenshots/Screenshot_2026-12-29_153230.png)
+
+### Concert list
+![Concert list page](frontend/public/screenshots/Screenshot_2026-12-29_153415.png)
+
+### Seat selection
+![Seat selection page](frontend/public/screenshots/Screenshot_2026-12-29_153520.png)
+
+### Held seats and price
+![Held seats and price page](frontend/public/screenshots/Screenshot_2026-12-29_153528.png)
+
+### Payment code
+![Payment code page](frontend/public/screenshots/Screenshot_2026-12-29_153536.png)
+
+### QR tickets
+![QR tickets page](frontend/public/screenshots/Screenshot_2026-12-29_153642.png)
+
+### Admin dashboard
+![Admin dashboard page](frontend/public/screenshots/Screenshot_2026-12-29_153818.png)
+
+### Ticket scanning
+![Ticket scanning page](frontend/public/screenshots/Screenshot_2026-12-29_153906.png)
+
+### Home
+![Home page](screenshots/home.png)
+
+### Concert list
+![Concert list page](screenshots/concerts.png)
+
+### Seat selection
+![Seat selection page](screenshots/seatmap.png)
+
+### Held seats and price
+![Held seats and price page](screenshots/checkout.png)
+
+### Payment code
+![Payment code page](screenshots/otp.png)
+
+### QR tickets
+![QR tickets page](screenshots/tickets.png)
+
+### Admin dashboard
+![Admin dashboard page](screenshots/admin.png)
+
+### Ticket scanning
+![Ticket scanning page](screenshots/scan.png)
+
 ## Features
 
 - **Live seat map** with sections and tiers; pick seats from different sections in one booking
@@ -17,7 +73,7 @@ Built for the "Concert Seat Booking" problem statement: 50,000 seats, hundreds o
 - **Scan tickets page** for admins: camera or typed number, each ticket works once
 - **Admin page** to create concerts with venue, dates, seat layout, prices and poster
 - **Concert list** with search, country and city filters, **favourites**, a landing page and **dark and light themes**
-- **Automatic cleanup:** finished concerts are hidden at once, summarised and deleted 5 days later
+- **Finished concerts** are hidden, and their bookings move to "Past concerts"
 - **JWT login**, bcrypt passwords and **rate limiting**
 
 | Role | Can do |
@@ -45,14 +101,14 @@ SeatLock/
 │   ├── scripts/        seed, create demo concert, make admin, tests (concurrency, mail, Razorpay)
 │   └── src/
 │       ├── config/       database and payment provider
-│       ├── models/       User, Show, Seat, Booking, Otp, Admission, SalesSummary
+│       ├── models/       User, Show, Seat, Booking, Otp, Admission
 │       ├── controllers/  thin HTTP layer
 │       ├── routes/       API routes
 │       ├── services/     business logic: holds, checkout, Razorpay, OTP, mail, offer, tickets
-│       ├── jobs/         expired-hold sweeper and old-concert cleanup
+│       ├── jobs/         background sweeper for expired holds
 │       ├── sockets/      Socket.IO setup and broadcasts
-│       └── middleware/   auth, rate limits, error handling, hiding finished concerts
-│       ├── utils/        concert expiry check
+│       ├── middleware/   auth, rate limits, error handling, hiding finished concerts
+│       └── utils/        concert expiry check
 └── frontend/
     ├── public/           static files
     └── src/
@@ -65,7 +121,7 @@ SeatLock/
 
 ## Getting started
 
-**Requirements:** Node.js 18+, MongoDB locally or a MongoDB Atlas URI.
+**Requirements:** Node.js 20.19+ or 22.12+ (needed by Vite), MongoDB locally or a MongoDB Atlas URI.
 
 ### 1. Backend
 ```bash
@@ -108,11 +164,6 @@ LOGIN_OTP=true
 
 # a ticket works until this many hours after the concert starts
 TICKET_VALID_HOURS_AFTER_START=6
-
-# cleanup of finished concerts (deletes only when DRY_RUN is false)
-CLEANUP_ENABLED=true
-CLEANUP_DAYS=5
-CLEANUP_DRY_RUN=true
 ```
 Create the demo concert and start the API:
 ```bash
@@ -161,6 +212,21 @@ npm run test:concurrency        # use a new seat each run, e.g. -- J10-20-24, or
 | The same payment sent 5 times at once | charged exactly once |
 | Holding a sold seat | 409 |
 
+## How to use
+
+1. Register with your email and enter the code you receive (in local development it is printed in the backend terminal).
+2. Make that account an admin with `node scripts/makeAdmin.js <email>`, then log in again.
+3. As admin, create a concert with venue, dates, seat layout, prices and poster.
+4. As a user, pick seats, add attendee names, confirm the payment code and pay.
+5. Open **My bookings** for the QR tickets and receipt, then scan a ticket from the admin **Scan tickets** page.
+
+## Deployment
+
+- **Backend (Render):** root `backend`, build `npm install`, start `npm start`. Set the `.env` values in the dashboard, plus `NODE_ENV=production`.
+- **Frontend (Vercel):** root `frontend`, preset Vite, with `VITE_API_URL=https://<your-api-host>/api`.
+- **Database:** MongoDB Atlas.
+- **Webhook:** point Razorpay to `https://<your-api-host>/api/payments/webhook`.
+
 ## API
 
 Concerts and seats are public. Bookings, favourites and tickets need `Authorization: Bearer <token>`. Admin routes also need the admin role.
@@ -186,16 +252,15 @@ Socket.IO event: `seats:update { showId, labels, status }`, sent to everyone vie
 - **QR tickets work once.** Each code is `SL1.<bookingId>.<seat>.<signature>`, signed with an HMAC, so it cannot be invented or edited. The scanner checks: genuine, paid, right concert, not used, not expired. Letting someone in writes one `Admission` row with a unique index on booking and seat, so two gates cannot admit the same ticket.
 - **First-booking discount.** Applied once, and returned to the user if that booking is cancelled, expires or fails.
 
-## Old concert cleanup
+## Finished concerts
 
-A concert is over at its start time plus `TICKET_VALID_HOURS_AFTER_START`.
+A concert is over at its start time plus `TICKET_VALID_HOURS_AFTER_START`. Its page and seat map are then hidden, and paid bookings move to "Past concerts" with the receipt. No data is deleted.
 
-| Stage | What happens |
-|---|---|
-| Concert over | Concert page and seat map are hidden; paid bookings move to "Past concerts" with the receipt |
-| `CLEANUP_DAYS` later | A sales summary is saved, then the concert, seats, bookings, scan records and favourites entries are deleted |
+## Assumptions
 
-The job runs at server start and then hourly. It keeps any concert with open money: a payment in progress, a refund still needed, or a cancelled concert with paid bookings not yet marked `refunded`. Back up the database before setting `CLEANUP_DRY_RUN=false`.
+- A concert is over a fixed number of hours after it starts (6 by default).
+- The first admin is created with a script, not from the app.
+- One booking covers seats from one concert, and every seat has a named attendee.
 
 ## Design note: 500,000 people in the first 10 minutes
 
@@ -216,6 +281,8 @@ The job runs at server start and then hourly. It keeps any concert with open mon
 - Email providers limit how many messages you can send per day on free plans.
 - Cancelling a concert does not refund buyers automatically.
 
-## How AI was used
+## AI usage
 
 I used an AI assistant to plan the architecture and to generate code step by step. I reviewed each part, chose the approach for double-sell prevention, and tested it with the concurrency script.
+
+**AI mistake fixed:** an early version of the finished-concert handling removed tickets from My Bookings as soon as a concert ended, which also hid the receipts. It was changed to keep them under "Past concerts".
